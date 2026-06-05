@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dan's Building Solutions - Monthly Dashboard</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 30px;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 5px;
+        }
+        
+        .month-controls {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        
+        .month-controls input,
+        .month-controls select,
+        .month-controls button {
+            padding: 12px 15px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .month-controls input {
+            background: white;
+            color: #333;
+        }
+        
+        .btn {
+            background: white;
+            color: #667eea;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        .btn-save {
+            background: #10b981;
+            color: white;
+        }
+        
+        .btn-save:hover {
+            background: #059669;
+        }
+        
+        .btn-download {
+            background: #3b82f6;
+            color: white;
+        }
+        
+        .btn-download:hover {
+            background: #2563eb;
+        }
+        
+        .btn-delete {
+            background: #ef4444;
+            color: white;
+        }
+        
+        .btn-delete:hover {
+            background: #dc2626;
+        }
+        
+        .message {
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            display: none;
+            font-weight: bold;
+        }
+        
+        .message.success {
+            background: #d1fae5;
+            color: #065f46;
+        }
+        
+        .message.info {
+            background: #dbeafe;
+            color: #0c4a6e;
+        }
+        
+        .section {
+            margin-bottom: 30px;
+        }
+        
+        .section h2 {
+            color: #333;
+            font-size: 20px;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #667eea;
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .tab-btn {
+            padding: 10px 20px;
+            background: #f3f4f6;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        
+        .tab-btn.active {
+            background: #667eea;
+            color: white;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        
+        .metric-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        
+        .metric-card h3 {
+            font-size: 12px;
+            opacity: 0.9;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+        
+        .metric-card .value {
+            font-size: 24px;
+            font-weight: bold;
+        }
+        
+        .metric-card .subtitle {
+            font-size: 11px;
+            opacity: 0.8;
+            margin-top: 8px;
+        }
+        
+        .comparison-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .comparison-card {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .comparison-card h4 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .comparison-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+            font-size: 14px;
+        }
+        
+        .comparison-row:last-child {
+            border-bottom: none;
+        }
+        
+        .month-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 10px;
+        }
+        
+        .month-item {
+            background: #f3f4f6;
+            padding: 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+            text-align: center;
+        }
+        
+        .month-item:hover {
+            border-color: #667eea;
+            background: #eef2ff;
+        }
+        
+        .month-item.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            background: white;
+        }
+        
+        th {
+            background: #667eea;
+            color: white;
+            padding: 12px;
+            text-align: left;
+            font-weight: bold;
+            border: 1px solid #ddd;
+        }
+        
+        td {
+            padding: 12px;
+            border: 1px solid #ddd;
+        }
+        
+        tr:nth-child(even) {
+            background: #f9f9f9;
+        }
+        
+        .input-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 8px;
+        }
+        
+        .input-group input,
+        .input-group select {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        
+        .input-group label {
+            display: block;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .input-wrapper {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .btn-add {
+            background: #10b981;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            align-self: flex-end;
+        }
+        
+        .btn-add:hover {
+            background: #059669;
+        }
+        
+        .status-closed {
+            background: #10b981;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .status-quote {
+            background: #f59e0b;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .status-lead {
+            background: #3b82f6;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .ad-spend-box {
+            background: #fef3c7;
+            border: 2px solid #f59e0b;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .ad-spend-box h3 {
+            color: #92400e;
+            margin-bottom: 10px;
+        }
+        
+        .ad-spend-input-group {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+        }
+        
+        .ad-spend-input-group input {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid #f59e0b;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: bold;
+        }
+        
+        .ad-spend-input-group button {
+            padding: 10px 20px;
+            background: #f59e0b;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        
+        .ad-spend-input-group button:hover {
+            background: #d97706;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 Dan's Building Solutions</h1>
+            <p>Monthly Data Tracking Dashboard</p>
+            
+            <div class="month-controls">
+                <input type="month" id="monthInput" value="">
+                <button class="btn btn-save" onclick="saveMonthData()">💾 Save This Month</button>
+                <button class="btn btn-download" onclick="downloadMonthExcel()">⬇️ Download Excel</button>
+                <button class="btn btn-delete" onclick="deleteCurrentMonth()">🗑️ Delete Month</button>
+            </div>
+        </div>
+        
+        <div class="message success" id="successMsg"></div>
+        <div class="message info" id="infoMsg"></div>
+        
+        <!-- Tabs -->
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('current')">📈 Current Month</button>
+            <button class="tab-btn" onclick="switchTab('history')">📅 Month History</button>
+            <button class="tab-btn" onclick="switchTab('comparison')">📊 Compare Months</button>
+        </div>
+
+        <!-- CURRENT MONTH TAB -->
+        <div id="current" class="tab-content active">
+            
+            <!-- Google Ads Spend Input -->
+            <div class="section">
+                <h2>📢 Google Ads Configuration</h2>
+                <div class="ad-spend-box">
+                    <h3>Enter your Google Ads Spend (copy from Google Ads Dashboard)</h3>
+                    <div class="ad-spend-input-group">
+                        <input type="number" id="googleAdSpendInput" placeholder="Enter total ad spend ($)" min="0" step="0.01" onchange="updateAdSpend()">
+                        <button onclick="updateAdSpend()">💾 Save Ad Spend</button>
+                    </div>
+                    <p style="margin-top: 10px; color: #92400e; font-size: 14px;">
+                        ℹ️ Current Ad Spend: <strong id="currentAdSpend">$0.00</strong>
+                    </p>
+                </div>
+            </div>
+            
+            <!-- Metrics -->
+            <div class="section">
+                <h2>📈 Key Performance Indicators</h2>
+                <div class="metrics-grid" id="metricsGrid"></div>
+            </div>
+            
+            <!-- Add Lead -->
+            <div class="section">
+                <h2>➕ Add New Lead</h2>
+                <div class="input-group">
+                    <div class="input-wrapper">
+                        <label>Lead Name</label>
+                        <input type="text" id="leadName" placeholder="Customer name" />
+                    </div>
+                    <div class="input-wrapper">
+                        <label>Service Type</label>
+                        <select id="leadService">
+                            <option>Commercial Cleaning</option>
+                            <option>Industrial Cleaning</option>
+                            <option>Window Cleaning</option>
+                            <option>Carpet Cleaning</option>
+                            <option>Gardening Services</option>
+                            <option>NDIS Cleaning</option>
+                            <option>Tile & Grout</option>
+                        </select>
+                    </div>
+                    <div class="input-wrapper">
+                        <label>Deal Value ($)</label>
+                        <input type="number" id="leadValue" placeholder="0.00" min="0" step="0.01" />
+                    </div>
+                    <div class="input-wrapper">
+                        <label>Status</label>
+                        <select id="leadStatus">
+                            <option>Lead</option>
+                            <option>Quote</option>
+                            <option>Closed</option>
+                        </select>
+                    </div>
+                    <button class="btn-add" onclick="addLead()">+ Add Lead</button>
+                </div>
+            </div>
+            
+            <!-- Leads Table -->
+            <div class="section">
+                <h2>👥 Leads Database</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Service</th>
+                            <th>Value</th>
+                            <th>Status</th>
+                            <th>Quality</th>
+                            <th>Days to Close</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leadsTable"></tbody>
+                </table>
+            </div>
+            
+            <!-- Service Analytics -->
+            <div class="section">
+                <h2>📊 Service Profitability Analysis</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Service</th>
+                            <th>Leads</th>
+                            <th>Closed</th>
+                            <th>Conversion %</th>
+                            <th>Avg Value</th>
+                            <th>Revenue</th>
+                            <th>Costs</th>
+                            <th>Profit</th>
+                            <th>Margin %</th>
+                            <th>CPL</th>
+                        </tr>
+                    </thead>
+                    <tbody id="serviceTable"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- HISTORY TAB -->
+        <div id="history" class="tab-content">
+            <div class="section">
+                <h2>📅 Saved Months</h2>
+                <div class="month-list" id="monthList"></div>
+            </div>
+        </div>
+
+        <!-- COMPARISON TAB -->
+        <div id="comparison" class="tab-content">
+            <div class="section">
+                <h2>📊 Month-over-Month Comparison</h2>
+                <div class="input-group">
+                    <label>Compare with:</label>
+                    <select id="compareMonth" onchange="updateComparison()">
+                        <option value="">Select Month...</option>
+                    </select>
+                </div>
+                <div id="comparisonView"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SERVICE_COSTS = {
+            'Commercial Cleaning': { laborCost: 450, supplyCost: 150 },
+            'Industrial Cleaning': { laborCost: 600, supplyCost: 250 },
+            'Window Cleaning': { laborCost: 150, supplyCost: 50 },
+            'Carpet Cleaning': { laborCost: 200, supplyCost: 100 },
+            'Gardening Services': { laborCost: 300, supplyCost: 100 },
+            'NDIS Cleaning': { laborCost: 120, supplyCost: 40 },
+            'Tile & Grout': { laborCost: 150, supplyCost: 60 }
+        };
+
+        let currentMonthKey = '';
+        let monthlyData = {};
+
+        // Initialize
+        function init() {
+            loadDataFromStorage();
+            setCurrentMonth();
+            loadCurrentMonthUI();
+            renderDashboard();
+            populateMonthHistory();
+        }
+
+        function setCurrentMonth() {
+            const today = new Date();
+            const year = today.getFullYear();
+            const month = String(today.getMonth() + 1).padStart(2, '0');
+            currentMonthKey = `${year}-${month}`;
+            document.getElementById('monthInput').value = currentMonthKey;
+        }
+
+        function getServiceCost(service) {
+            const costs = SERVICE_COSTS[service] || { laborCost: 200, supplyCost: 50 };
+            return costs.laborCost + costs.supplyCost;
+        }
+
+        function getCurrentMonthData() {
+            if (!monthlyData[currentMonthKey]) {
+                monthlyData[currentMonthKey] = { leads: [], googleAdSpend: 0 };
+            }
+            return monthlyData[currentMonthKey];
+        }
+
+        function saveDataToStorage() {
+            localStorage.setItem('dansMonthlyData', JSON.stringify(monthlyData));
+        }
+
+        function loadDataFromStorage() {
+            const stored = localStorage.getItem('dansMonthlyData');
+            if (stored) {
+                monthlyData = JSON.parse(stored);
+            }
+        }
+
+        function loadCurrentMonthUI() {
+            const data = getCurrentMonthData();
+            document.getElementById('googleAdSpendInput').value = data.googleAdSpend || 0;
+            document.getElementById('currentAdSpend').textContent = '$' + (data.googleAdSpend || 0).toLocaleString('en-US', {minimumFractionDigits: 2});
+        }
+
+        function updateAdSpend() {
+            const spend = parseFloat(document.getElementById('googleAdSpendInput').value) || 0;
+            const data = getCurrentMonthData();
+            data.googleAdSpend = spend;
+            saveDataToStorage();
+            document.getElementById('currentAdSpend').textContent = '$' + spend.toLocaleString('en-US', {minimumFractionDigits: 2});
+            renderDashboard();
+            showMessage('✅ Google Ads spend updated!', 'success');
+        }
+
+        function saveMonthData() {
+            saveDataToStorage();
+            showMessage('✅ Month data saved successfully!', 'success');
+        }
+
+        function deleteCurrentMonth() {
+            if (confirm(`Delete all data for ${currentMonthKey}? This cannot be undone.`)) {
+                delete monthlyData[currentMonthKey];
+                saveDataToStorage();
+                setCurrentMonth();
+                loadCurrentMonthUI();
+                renderDashboard();
+                populateMonthHistory();
+                showMessage('🗑️ Month deleted', 'success');
+            }
+        }
+
+        function showMessage(text, type) {
+            const msg = document.getElementById(type === 'success' ? 'successMsg' : 'infoMsg');
+            msg.textContent = text;
+            msg.style.display = 'block';
+            setTimeout(() => msg.style.display = 'none', 4000);
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById(tab).classList.add('active');
+            event.target.classList.add('active');
+            
+            if (tab === 'comparison') {
+                populateCompareSelect();
+            }
+        }
+
+        function renderDashboard() {
+            const data = getCurrentMonthData();
+            renderMetrics();
+            renderLeads();
+            renderServiceAnalytics();
+        }
+
+        function renderMetrics() {
+            const data = getCurrentMonthData();
+            const closedLeads = data.leads.filter(l => l.status === 'Closed');
+            const totalRevenue = closedLeads.reduce((sum, l) => sum + l.value, 0);
+            const totalLeads = data.leads.length;
+            const conversionRate = totalLeads > 0 ? ((closedLeads.length / totalLeads) * 100).toFixed(1) : 0;
+            const googleAdSpend = data.googleAdSpend || 0;
+            
+            const totalCosts = closedLeads.reduce((sum, l) => sum + getServiceCost(l.service), 0);
+            const totalProfit = totalRevenue - totalCosts - googleAdSpend;
+            const roi = googleAdSpend > 0 ? ((totalRevenue / googleAdSpend) * 100).toFixed(0) : 0;
+            const avgDealValue = closedLeads.length > 0 ? (totalRevenue / closedLeads.length).toFixed(0) : 0;
+            const cpl = totalLeads > 0 ? (googleAdSpend / totalLeads).toFixed(2) : 0;
+            const margin = totalRevenue > 0 ? ((totalProfit / totalRevenue) * 100).toFixed(1) : 0;
+
+            const metrics = [
+                { title: 'Total Revenue', value: '$' + totalRevenue.toLocaleString(), subtitle: 'From ' + closedLeads.length + ' deals' },
+                { title: 'Net Profit', value: '$' + totalProfit.toLocaleString(), subtitle: margin + '% margin' },
+                { title: 'Conversion Rate', value: conversionRate + '%', subtitle: closedLeads.length + '/' + totalLeads + ' leads' },
+                { title: 'Return on Ad Spend', value: roi + '%', subtitle: 'CPL: $' + cpl },
+                { title: 'Avg Deal Value', value: '$' + avgDealValue, subtitle: 'Per customer' },
+                { title: 'Total Leads', value: totalLeads, subtitle: totalLeads + ' leads tracked' },
+                { title: 'Google Ads Spend', value: '$' + googleAdSpend.toLocaleString(), subtitle: 'Monthly budget' },
+                { title: 'Total Costs', value: '$' + totalCosts.toLocaleString(), subtitle: 'Labor + Supplies' }
+            ];
+
+            const metricsGrid = document.getElementById('metricsGrid');
+            metricsGrid.innerHTML = metrics.map(m => `
+                <div class="metric-card">
+                    <h3>${m.title}</h3>
+                    <div class="value">${m.value}</div>
+                    <div class="subtitle">${m.subtitle}</div>
+                </div>
+            `).join('');
+        }
+
+        function renderLeads() {
+            const data = getCurrentMonthData();
+            const leadsTable = document.getElementById('leadsTable');
+            leadsTable.innerHTML = data.leads.map(lead => {
+                let statusClass = 'status-lead';
+                if (lead.status === 'Closed') statusClass = 'status-closed';
+                if (lead.status === 'Quote') statusClass = 'status-quote';
+                
+                return `
+                    <tr>
+                        <td>${lead.id}</td>
+                        <td>${lead.name}</td>
+                        <td>${lead.service}</td>
+                        <td>$${lead.value.toLocaleString()}</td>
+                        <td><span class="${statusClass}">${lead.status}</span></td>
+                        <td>${lead.quality}%</td>
+                        <td>${lead.daysToClose ? lead.daysToClose + ' days' : '-'}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderServiceAnalytics() {
+            const data = getCurrentMonthData();
+            const googleAdSpend = data.googleAdSpend || 0;
+            const serviceAnalytics = {};
+            
+            data.leads.forEach(lead => {
+                if (!serviceAnalytics[lead.service]) {
+                    serviceAnalytics[lead.service] = {
+                        leads: 0,
+                        closedLeads: 0,
+                        totalRevenue: 0,
+                        totalCosts: 0
+                    };
+                }
+                serviceAnalytics[lead.service].leads++;
+                if (lead.status === 'Closed') {
+                    serviceAnalytics[lead.service].closedLeads++;
+                    serviceAnalytics[lead.service].totalRevenue += lead.value;
+                    serviceAnalytics[lead.service].totalCosts += getServiceCost(lead.service);
+                }
+            });
+
+            const serviceTable = document.getElementById('serviceTable');
+            serviceTable.innerHTML = Object.entries(serviceAnalytics).map(([service, sdata]) => {
+                const conversionRate = sdata.leads > 0 ? ((sdata.closedLeads / sdata.leads) * 100).toFixed(0) : 0;
+                const avgValue = sdata.closedLeads > 0 ? (sdata.totalRevenue / sdata.closedLeads).toFixed(0) : 0;
+                const closedTotal = data.leads.filter(l => l.status === 'Closed').length;
+                const profit = sdata.totalRevenue - sdata.totalCosts - (googleAdSpend * (sdata.closedLeads / (closedTotal || 1)));
+                const margin = sdata.totalRevenue > 0 ? ((profit / sdata.totalRevenue) * 100).toFixed(1) : 0;
+                const cpl = sdata.leads > 0 ? (googleAdSpend * (sdata.leads / data.leads.length) / sdata.leads).toFixed(2) : 0;
+                
+                return `
+                    <tr>
+                        <td><strong>${service}</strong></td>
+                        <td>${sdata.leads}</td>
+                        <td>${sdata.closedLeads}</td>
+                        <td>${conversionRate}%</td>
+                        <td>$${avgValue}</td>
+                        <td>$${sdata.totalRevenue.toLocaleString()}</td>
+                        <td>$${sdata.totalCosts.toLocaleString()}</td>
+                        <td style="color: ${profit > 0 ? 'green' : 'red'}; font-weight: bold;">$${profit.toLocaleString()}</td>
+                        <td>${margin}%</td>
+                        <td>$${cpl}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function addLead() {
+            const name = document.getElementById('leadName').value;
+            const service = document.getElementById('leadService').value;
+            const value = parseFloat(document.getElementById('leadValue').value);
+            const status = document.getElementById('leadStatus').value;
+
+            if (!name || !value) {
+                alert('Please fill in all fields');
+                return;
+            }
+
+            const data = getCurrentMonthData();
+            const newLead = {
+                id: (data.leads.length + 1),
+                name,
+                service,
+                value,
+                status,
+                quality: 80,
+                daysToClose: status === 'Closed' ? Math.floor(Math.random() * 7) + 1 : null
+            };
+
+            data.leads.push(newLead);
+            saveDataToStorage();
+            document.getElementById('leadName').value = '';
+            document.getElementById('leadValue').value = '';
+            renderDashboard();
+            showMessage('✅ Lead added successfully!', 'success');
+        }
+
+        function populateMonthHistory() {
+            const monthList = document.getElementById('monthList');
+            const months = Object.keys(monthlyData).sort().reverse();
+            
+            if (months.length === 0) {
+                monthList.innerHTML = '<p style="grid-column: 1/-1; text-align: center; color: #999;">No saved months yet. Start adding data!</p>';
+                return;
+            }
+
+            monthList.innerHTML = months.map(month => {
+                const monthData = monthlyData[month];
+                const closedLeads = monthData.leads.filter(l => l.status === 'Closed');
+                const revenue = closedLeads.reduce((sum, l) => sum + l.value, 0);
+                
+                return `
+                    <div class="month-item ${month === currentMonthKey ? 'active' : ''}" onclick="loadMonth('${month}')">
+                        <strong>${month}</strong>
+                        <div style="font-size: 12px; margin-top: 8px; opacity: 0.8;">
+                            ${monthData.leads.length} leads<br>
+                            $${revenue.toLocaleString()}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function loadMonth(month) {
+            currentMonthKey = month;
+            document.getElementById('monthInput').value = month;
+            loadCurrentMonthUI();
+            renderDashboard();
+            populateMonthHistory();
+            switchTab('current');
+        }
+
+        function populateCompareSelect() {
+            const months = Object.keys(monthlyData).sort().reverse();
+            const select = document.getElementById('compareMonth');
+            select.innerHTML = '<option value="">Select Month...</option>' + 
+                months.filter(m => m !== currentMonthKey).map(m => `
+                    <option value="${m}">${m}</option>
+                `).join('');
+        }
+
+        function updateComparison() {
+            const compareMonth = document.getElementById('compareMonth').value;
+            if (!compareMonth) return;
+
+            const currentData = getCurrentMonthData();
+            const compareData = monthlyData[compareMonth];
+            const currentGoogleSpend = currentData.googleAdSpend || 0;
+            const compareGoogleSpend = compareData.googleAdSpend || 0;
+
+            const currentClosed = currentData.leads.filter(l => l.status === 'Closed');
+            const compareClosed = compareData.leads.filter(l => l.status === 'Closed');
+
+            const currentRevenue = currentClosed.reduce((sum, l) => sum + l.value, 0);
+            const compareRevenue = compareClosed.reduce((sum, l) => sum + l.value, 0);
+            const revenueChange = ((currentRevenue - compareRevenue) / (compareRevenue || 1) * 100).toFixed(1);
+
+            const currentCosts = currentClosed.reduce((sum, l) => sum + getServiceCost(l.service), 0);
+            const compareCosts = compareClosed.reduce((sum, l) => sum + getServiceCost(l.service), 0);
+            const costChange = ((currentCosts - compareCosts) / (compareCosts || 1) * 100).toFixed(1);
+
+            const currentProfit = currentRevenue - currentCosts - currentGoogleSpend;
+            const compareProfit = compareRevenue - compareCosts - compareGoogleSpend;
+            const profitChange = ((currentProfit - compareProfit) / (compareProfit || 1) * 100).toFixed(1);
+
+            const html = `
+                <div class="comparison-grid">
+                    <div class="comparison-card">
+                        <h4>📊 Revenue</h4>
+                        <div class="comparison-row"><span>${currentMonthKey}:</span><strong>$${currentRevenue.toLocaleString()}</strong></div>
+                        <div class="comparison-row"><span>${compareMonth}:</span><strong>$${compareRevenue.toLocaleString()}</strong></div>
+                        <div class="comparison-row"><span>Change:</span><strong style="color: ${revenueChange > 0 ? '#10b981' : '#ef4444'}">${revenueChange > 0 ? '+' : ''}${revenueChange}%</strong></div>
+                    </div>
+                    
+                    <div class="comparison-card">
+                        <h4>💰 Profit</h4>
+                        <div class="comparison-row"><span>${currentMonthKey}:</span><strong>$${currentProfit.toLocaleString()}</strong></div>
+                        <div class="comparison-row"><span>${compareMonth}:</span><strong>$${compareProfit.toLocaleString()}</strong></div>
+                        <div class="comparison-row"><span>Change:</span><strong style="color: ${profitChange > 0 ? '#10b981' : '#ef4444'}">${profitChange > 0 ? '+' : ''}${profitChange}%</strong></div>
+                    </div>
+
+                    <div class="comparison-card">
+                        <h4>👥 Leads & Conversion</h4>
+                        <div class="comparison-row"><span>${currentMonthKey}: ${currentClosed.length} deals</span></div>
+                        <div class="comparison-row"><span>${compareMonth}: ${compareClosed.length} deals</span></div>
+                        <div class="comparison-row"><span>Leads Change:</span><strong>${(currentData.leads.length - compareData.leads.length) > 0 ? '+' : ''}${currentData.leads.length - compareData.leads.length}</strong></div>
+                    </div>
+
+                    <div class="comparison-card">
+                        <h4>💸 Ad Spend</h4>
+                        <div class="comparison-row"><span>${currentMonthKey}:</span><strong>$${currentGoogleSpend.toLocaleString()}</strong></div>
+                        <div class="comparison-row"><span>${compareMonth}:</span><strong>$${compareGoogleSpend.toLocaleString()}</strong></div>
+                        <div class="comparison-row"><span>Change:</span><strong style="color: ${currentGoogleSpend < compareGoogleSpend ? '#10b981' : '#ef4444'}">${(currentGoogleSpend - compareGoogleSpend) > 0 ? '+' : ''}$${(currentGoogleSpend - compareGoogleSpend).toLocaleString()}</strong></div>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('comparisonView').innerHTML = html;
+        }
+
+        function downloadMonthExcel() {
+            const data = getCurrentMonthData();
+            const googleAdSpend = data.googleAdSpend || 0;
+            const closedLeads = data.leads.filter(l => l.status === 'Closed');
+            const totalRevenue = closedLeads.reduce((sum, l) => sum + l.value, 0);
+            const totalCosts = closedLeads.reduce((sum, l) => sum + getServiceCost(l.service), 0);
+            const totalProfit = totalRevenue - totalCosts - googleAdSpend;
+
+            const wb = XLSX.utils.book_new();
+            
+            const dashboardData = [
+                ['DAN\'S BUILDING SOLUTIONS - ' + currentMonthKey],
+                ['Generated:', new Date().toLocaleDateString()],
+                [],
+                ['SUMMARY METRICS'],
+                ['Metric', 'Value'],
+                ['Google Ads Spend', googleAdSpend],
+                ['Total Leads', data.leads.length],
+                ['Closed Deals', closedLeads.length],
+                ['Conversion Rate (%)', data.leads.length > 0 ? ((closedLeads.length / data.leads.length) * 100).toFixed(1) : 0],
+                ['Total Revenue', totalRevenue],
+                ['Total Labor & Supply Costs', totalCosts],
+                ['Net Profit', totalProfit],
+                ['Profit Margin (%)', totalRevenue > 0 ? ((totalProfit / totalRevenue) * 100).toFixed(1) : 0],
+                ['Cost Per Lead', data.leads.length > 0 ? (googleAdSpend / data.leads.length).toFixed(2) : 0],
+                ['Return on Ad Spend (%)', googleAdSpend > 0 ? ((totalRevenue / googleAdSpend) * 100).toFixed(0) : 0],
+                [],
+                ['LEADS DATABASE'],
+                ['ID', 'Name', 'Service', 'Value', 'Status', 'Quality', 'Days to Close'],
+                ...data.leads.map(l => [l.id, l.name, l.service, l.value, l.status, l.quality, l.daysToClose || 'N/A'])
+            ];
+
+            const ws1 = XLSX.utils.aoa_to_sheet(dashboardData);
+            ws1['!cols'] = [{ wch: 20 }, { wch: 20 }, { wch: 25 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 15 }];
+            XLSX.utils.book_append_sheet(wb, ws1, 'Dashboard');
+
+            XLSX.writeFile(wb, `DBS-Dashboard-${currentMonthKey}.xlsx`);
+            showMessage('✅ Excel downloaded!', 'success');
+        }
+
+        // Initialize on load
+        init();
+    </script>
+</body>
+</html>
